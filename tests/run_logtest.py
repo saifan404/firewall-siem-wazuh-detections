@@ -56,16 +56,23 @@ def logtest(lines):
 
 
 def inject_eventchannel(lines):
-    """Send Windows events to analysisd and return the rule IDs of the alerts."""
-    start = int(dexec("bash", "-c", f"wc -l < {ALERTS}").stdout)
-    dexec("/var/ossec/framework/python/bin/python3", "-c", INJECT, stdin="\n".join(lines))
-    for _ in range(20):
-        time.sleep(1)
-        new = dexec("tail", "-n", f"+{start + 1}", ALERTS).stdout.splitlines()
-        rules = [json.loads(a)["rule"]["id"] for a in new
-                 if json.loads(a).get("location") == "EventChannel"]
-        if len(rules) >= len(lines):
-            return rules
+    """Send Windows events to analysisd one at a time and return each alert's rule ID.
+
+    One at a time because alerts.json does not keep send order for a burst.
+    """
+    rules = []
+    for line in lines:
+        start = int(dexec("bash", "-c", f"wc -l < {ALERTS}").stdout)
+        dexec("/var/ossec/framework/python/bin/python3", "-c", INJECT, stdin=line)
+        rule = None
+        for _ in range(20):
+            time.sleep(1)
+            new = [json.loads(a) for a in dexec("tail", "-n", f"+{start + 1}", ALERTS).stdout.splitlines()]
+            hits = [a["rule"]["id"] for a in new if a.get("location") == "EventChannel"]
+            if hits:
+                rule = hits[0]
+                break
+        rules.append(rule)
     return rules
 
 

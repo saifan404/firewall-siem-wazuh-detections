@@ -35,13 +35,15 @@ Full addressing, routes and RAM plan: [docs/topology.md](docs/topology.md).
 | 100110 | One source denied on 20+ ports in 60 s | T1046 | PAN-OS traffic (deny) | [`nmap -sS` from outside](tests/trigger.md#d1-port-scan-100110-t1046) | 04 *(pending)* | Exclude scanner and monitoring sources |
 | 100120-100122 | 5+ failed logins from one source in 2 min | T1110 | PAN-OS system, FortiOS event, sshd | [wrong admin password ×5](tests/trigger.md#d2-brute-force-100120--100121--100122-t1110) | 05 *(pending)* | Saved wrong passwords in scripts |
 | 100130 | Login success after a brute-force alert | T1110, T1078 | Same as above | [correct password after D2](tests/trigger.md#d3-login-after-brute-force-100130-t1110--t1078) | 06 *(pending)* | Admin who mistyped five times |
-| 100140-100143 | Firewall config change outside Mon-Fri 10:00-16:00 | T1562 | PAN-OS config, FortiOS event | [commit at 02:00](tests/trigger.md#d4-config-change-outside-the-change-window-100140--100141-t1562) | 07 *(pending)* | Approved emergency changes |
+| 100140-100143 | Firewall config change outside Mon-Fri 10:00-16:00 | T1562 (v20: T1686.002) | PAN-OS config, FortiOS event | [commit at 02:00](tests/trigger.md#d4-config-change-outside-the-change-window-100140--100141-t1562) | 07 *(pending)* | Approved emergency changes |
 | 100150 | Traffic to an IP on the lab threat list | T1071 | PAN-OS traffic | [`curl` to 198.51.100.200](tests/trigger.md#d5-threat-list-destination-100150-t1071) | 08 *(pending)* | Shared hosting / CDN on feeds |
 | 100160 | 50 MB+ upload to an unknown destination | T1048 | PAN-OS traffic (end) | [60 MB TLS upload](tests/trigger.md#d6-large-upload-to-an-unusual-destination-100160-t1048) | 09 *(pending)* | Backups, updates, cloud sync |
 | 100170 | User added to Domain Admins | T1098 | Windows Security 4728 | [`Add-ADGroupMember`](tests/trigger.md#d7-user-added-to-domain-admins-100170-t1098) | 10 *(pending)* | Planned admin onboarding |
-| 100180 | Security audit log cleared | T1070.001 | Windows Security 1102 | [`wevtutil cl Security`](tests/trigger.md#d8-security-log-cleared-100180-t1070001) | 11 *(pending)* | Announced rebuilds |
+| 100180 | Security audit log cleared | T1070.001 (v20: T1685.005) | Windows Security 1102 | [`wevtutil cl Security`](tests/trigger.md#d8-security-log-cleared-100180-t1070001) | 11 *(pending)* | Announced rebuilds |
 
 Rules: [rules/local_rules.xml](rules/local_rules.xml) (each block carries its false-positive note). Sigma twins: [sigma/](sigma/).
+
+MITRE IDs: the Wazuh rules use the IDs in Wazuh 4.14's bundled ATT&CK database, so the dashboard can map them. ATT&CK v20 replaced two of them (T1562 and T1070.001, now under the new Defense Impairment tactic); the Sigma rules carry the v20 IDs.
 
 ## What I built
 

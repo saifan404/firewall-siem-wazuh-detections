@@ -14,6 +14,8 @@
 
 **CDB lists for indicators.** The threat list and known destinations are lists, not regexes in rules, so analysts update them without touching rule logic. Documentation-range addresses only.
 
+**Two ATT&CK versions.** Wazuh 4.14.11 ships an older ATT&CK database: it knows T1562 (Impair Defenses) and T1070.001 but not their ATT&CK v20 replacements, T1686.002 (Disable or Modify System Firewall: Network Device Firewall) and T1685.005 (Clear Windows Event Logs), both under the new Defense Impairment tactic. A Wazuh rule with an ID the database lacks cannot appear in the MITRE dashboard, so the Wazuh rules keep the old IDs and the Sigma rules, checked against current ATT&CK by `sigma check` in CI, use the new ones.
+
 **Correct the stock MITRE mapping.** Stock 63103 maps a Security log clear to T1070 and 60159 maps Domain Admins changes to T1484 (Domain Policy Modification). The children map them to T1070.001 and T1098 (Account Manipulation), which is what the playbook and most detection catalogues use.
 
 **Syslog on the management network, agents on the servers VLAN.** Firewalls send syslog from their management interfaces, so the listener sits on 192.168.100.50 and accepts only the two firewall IPs. Agents on the servers VLAN keep agent traffic off the management network. The DMZ agent crosses PA-FW1 on a service-based rule (Wazuh has no App-ID).

@@ -5,8 +5,8 @@ description: Event 1102 from Microsoft-Windows-Eventlog in the Security channel 
 author: Saifan Shaikh
 date: 2026-12-10
 tags:
-    - attack.defense-evasion
-    - attack.t1070.001
+    - attack.defense-impairment
+    - attack.t1685.005
 logsource:
     product: windows
     service: security

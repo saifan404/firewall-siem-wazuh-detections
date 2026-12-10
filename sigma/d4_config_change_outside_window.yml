@@ -8,8 +8,8 @@ description: |
 author: Saifan Shaikh
 date: 2026-12-10
 tags:
-    - attack.defense-evasion
-    - attack.t1562
+    - attack.defense-impairment
+    - attack.t1686.002
 logsource:
     product: panos
     service: config
@@ -30,8 +30,8 @@ description: |
 author: Saifan Shaikh
 date: 2026-12-10
 tags:
-    - attack.defense-evasion
-    - attack.t1562
+    - attack.defense-impairment
+    - attack.t1686.002
 logsource:
     product: fortios
     service: event
