@@ -1,0 +1,19 @@
+<!--
+  Remote syslog listener for the two lab firewalls.
+  Add this block inside <ossec_config> in /var/ossec/etc/ossec.conf on WAZUH-01,
+  next to the existing <remote> block for agents (port 1514/tcp, keep that one).
+
+  allowed-ips is the only filter: anything else sending to 514/udp is dropped.
+  local_ip binds the listener to the management NIC only, so the agent-facing
+  NIC on the servers VLAN does not accept syslog.
+-->
+<remote>
+  <connection>syslog</connection>
+  <port>514</port>
+  <protocol>udp</protocol>
+  <local_ip>192.168.100.50</local_ip>
+  <!-- PA-FW1 management interface (PAN-OS sends syslog from mgmt by default) -->
+  <allowed-ips>192.168.100.11/32</allowed-ips>
+  <!-- FGT-BR port1 (mgmt), set as source-ip in configs/fortigate-syslog.conf -->
+  <allowed-ips>192.168.100.41/32</allowed-ips>
+</remote>

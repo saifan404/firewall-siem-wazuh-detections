@@ -1,0 +1,258 @@
+<!--
+  firewall-siem-wazuh-detections: custom rules for Acme Corp lab
+  Rule ID range: 100100 - 100199
+  Tested with wazuh-logtest on Wazuh 4.14.11 against tests/samples/ (see tests/run_logtest.py).
+
+  Layout
+    100100-100105  helper rules: tag firewall admin logins and denies so the
+                   detections below can correlate across vendors (level 3-5)
+    100110-100180  the eight detections (level 10-12), one block each, with
+                   MITRE ATT&CK mapping and a false-positive note
+-->
+
+<group name="local,acme,">
+
+  <!-- ===================================================================
+       Helper rules
+       =================================================================== -->
+
+  <!-- PAN-OS admin login failure (web UI, SSH, API). srcip and dstuser come
+       from the extra decoder in rules/decoders/0505-paloalto_decoders.xml. -->
+  <rule id="100100" level="5">
+    <if_sid>64501,64502,64503,64504</if_sid>
+    <field name="event_id">^auth-fail$</field>
+    <description>Palo Alto: admin login failed for $(dstuser) from $(srcip).</description>
+    <group>authentication_failed,firewall_admin,</group>
+  </rule>
+
+  <!-- PAN-OS admin login success -->
+  <rule id="100101" level="3">
+    <if_sid>64501,64502,64503,64504</if_sid>
+    <field name="event_id">^auth-success$</field>
+    <description>Palo Alto: admin $(dstuser) logged in from $(srcip).</description>
+    <group>authentication_success,firewall_admin,</group>
+  </rule>
+
+  <!-- FortiGate admin login success. Built-in 81626 has no
+       authentication_success group, so rule 100130 could not see it. -->
+  <rule id="100102" level="3">
+    <if_sid>81626</if_sid>
+    <description>Fortigate: admin $(dstuser) logged in from $(srcip).</description>
+    <group>authentication_success,firewall_admin,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D1  Port scan (T1046)
+       One source denied on 20+ different destination ports within 60 s.
+       Data source: PAN-OS traffic log, subtype deny/drop (built-in 64508).
+       False positives: vulnerability scanners and monitoring probes. Exclude
+       their source addresses with a parent rule if they scan through the
+       firewall. A single client retrying one port never fires because the
+       ports must differ.
+       =================================================================== -->
+  <rule id="100110" level="10" frequency="20" timeframe="60" ignore="120">
+    <if_matched_sid>64508</if_matched_sid>
+    <same_field>source_address</same_field>
+    <different_field>destination_port</different_field>
+    <description>Port scan: $(source_address) denied on 20+ ports in 60 s (Palo Alto).</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,portscan,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D2  Brute force (T1110)
+       5+ failed logins from one source within 2 minutes. One rule per
+       source, each counting its own failure rule: PAN-OS admin (100100),
+       FortiGate admin (built-in 81606), Linux sshd wrong password
+       (built-in 5760). All three carry the brute_force group that D3 uses.
+       False positives: a saved wrong password in a script, monitoring tool
+       or browser. Check the user name: one user from one host that never
+       succeeds is usually a stale credential, not an attack.
+       =================================================================== -->
+  <rule id="100120" level="10" frequency="5" timeframe="120" ignore="60">
+    <if_matched_sid>100100</if_matched_sid>
+    <same_srcip />
+    <description>Brute force: 5+ failed Palo Alto admin logins from $(srcip) in 2 minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,brute_force,</group>
+  </rule>
+
+  <rule id="100121" level="10" frequency="5" timeframe="120" ignore="60">
+    <if_matched_sid>81606</if_matched_sid>
+    <same_srcip />
+    <description>Brute force: 5+ failed Fortigate admin logins from $(srcip) in 2 minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,brute_force,</group>
+  </rule>
+
+  <rule id="100122" level="10" frequency="5" timeframe="120" ignore="60">
+    <if_matched_sid>5760</if_matched_sid>
+    <same_srcip />
+    <description>Brute force: 5+ failed SSH passwords from $(srcip) in 2 minutes.</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,brute_force,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D3  Successful login after brute force (T1110 then T1078)
+       Any login success (PAN-OS 100101, FortiGate 100102, sshd 5715) from
+       a source that fired a brute_force rule in the last 10 minutes.
+       False positives: an admin who mistyped five times, then got it right.
+       Confirm with the admin before closing; the alert is still worth a
+       look because it is exactly what a guessed password looks like.
+       =================================================================== -->
+  <rule id="100130" level="12" timeframe="600">
+    <if_group>authentication_success</if_group>
+    <if_matched_group>brute_force</if_matched_group>
+    <same_srcip />
+    <description>Login succeeded from $(srcip) after a brute-force alert.</description>
+    <mitre>
+      <id>T1110</id>
+      <id>T1078</id>
+    </mitre>
+    <group>authentication_success,brute_force_success,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D4  Firewall configuration change outside the change window (T1562)
+       Change window: Monday to Friday, 10:00 to 16:00 in the Wazuh
+       manager's local time (Asia/Kolkata in this lab). <time> and
+       <weekday> are evaluated on the manager when the event arrives, not
+       on the timestamp inside the log.
+       False positives: approved emergency changes. Record the change ticket
+       and close the alert; if out-of-hours changes are routine, widen the
+       window rather than ignore the rule.
+       =================================================================== -->
+  <!-- PAN-OS config log, weekday evenings and nights -->
+  <rule id="100140" level="10">
+    <if_sid>64500</if_sid>
+    <field name="type">^CONFIG$</field>
+    <time>4 pm - 10 am</time>
+    <description>Palo Alto config change outside change window: $(admin) $(command) $(configuration_path).</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>config_changed,change_window,</group>
+  </rule>
+
+  <!-- PAN-OS config log, weekends -->
+  <rule id="100141" level="10">
+    <if_sid>64500</if_sid>
+    <field name="type">^CONFIG$</field>
+    <weekday>weekends</weekday>
+    <description>Palo Alto config change at the weekend: $(admin) $(command) $(configuration_path).</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>config_changed,change_window,</group>
+  </rule>
+
+  <!-- FortiGate config events (logid 0100044544-0100044547: path, object,
+       attribute, object attribute configured). Built-in 81612 catches
+       action=Edit; the others land on 81603 or 81631. -->
+  <rule id="100142" level="10">
+    <if_sid>81603,81612,81631</if_sid>
+    <field name="logid" type="pcre2">^010004454[4-7]$</field>
+    <time>4 pm - 10 am</time>
+    <description>Fortigate config change outside change window: $(dstuser) $(action) $(cfgpath) $(cfgobj).</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>config_changed,change_window,</group>
+  </rule>
+
+  <rule id="100143" level="10">
+    <if_sid>81603,81612,81631</if_sid>
+    <field name="logid" type="pcre2">^010004454[4-7]$</field>
+    <weekday>weekends</weekday>
+    <description>Fortigate config change at the weekend: $(dstuser) $(action) $(cfgpath) $(cfgobj).</description>
+    <mitre>
+      <id>T1562</id>
+    </mitre>
+    <group>config_changed,change_window,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D5  Traffic to an IP on the lab threat list (T1071)
+       Destination matches a key in the CDB list etc/lists/lab-threat-ips
+       (source file rules/lists/lab-threat-ips). Covers allowed, denied and
+       dropped sessions: a blocked attempt still means a host tried.
+       False positives: shared hosting and CDN addresses on public threat
+       feeds. Keep the list to indicators with an expiry date.
+       =================================================================== -->
+  <rule id="100150" level="12">
+    <if_sid>64506,64507,64508</if_sid>
+    <list field="destination_address" lookup="address_match_key">etc/lists/lab-threat-ips</list>
+    <description>Traffic to threat-list IP $(destination_address) from $(source_address) (Palo Alto, $(action)).</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>threat_intel,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D6  Large outbound session to an unusual destination (T1048)
+       Session end log with 50 MB or more sent to the untrust zone, and the
+       destination is not on the known-destinations list. Wazuh has no
+       numeric comparison, so the threshold is a regex on bytes_sent:
+       8 digits starting 5-9, or 9+ digits = 50,000,000 bytes or more.
+       False positives: backups, OS updates and cloud sync. Add their
+       destinations to etc/lists/known-destinations.
+       =================================================================== -->
+  <rule id="100160" level="12">
+    <if_sid>64507</if_sid>
+    <field name="destination_zone">^untrust$</field>
+    <field name="bytes_sent" type="pcre2">^(?:[5-9]\d{7}|\d{9,})$</field>
+    <list field="destination_address" lookup="not_address_match_key">etc/lists/known-destinations</list>
+    <description>Large upload: $(source_address) sent $(bytes_sent) bytes to $(destination_address) (Palo Alto).</description>
+    <mitre>
+      <id>T1048</id>
+    </mitre>
+    <group>exfiltration,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D7  User added to Domain Admins (T1098)
+       Windows Security event 4728 (member added to security-enabled global
+       group). Built-in 60159 already flags any change to the group with
+       SID ending -512 (Domain Admins, rename-proof); this child keeps
+       only additions and maps them to T1098 instead of T1484.
+       False positives: planned admin onboarding. Match it to a ticket;
+       there should be very few of these.
+       =================================================================== -->
+  <rule id="100170" level="12">
+    <if_sid>60159</if_sid>
+    <field name="win.system.eventID">^4728$</field>
+    <description>$(win.eventdata.subjectUserName) added $(win.eventdata.memberName) to Domain Admins.</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+    <group>account_changed,privilege_escalation,</group>
+  </rule>
+
+  <!-- ===================================================================
+       D8  Windows Security audit log cleared (T1070.001)
+       Event 1102 from provider Microsoft-Windows-Eventlog lands on built-in
+       63103 (level 5, T1070); 60117 is the older Security-Auditing path.
+       This child narrows the technique to T1070.001 and raises the level.
+       False positives: rare. A deliberate clear during a rebuild should be
+       announced first.
+       =================================================================== -->
+  <rule id="100180" level="12">
+    <if_sid>63103,60117</if_sid>
+    <description>Windows Security log cleared on $(win.system.computer).</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+    <group>logs_cleared,defense_evasion,</group>
+  </rule>
+
+</group>

@@ -1,0 +1,6 @@
+# D4 config change. Expected rule depends on the manager clock: @window resolves to
+# 100140/100141 (PAN-OS) or 100142/100143 (FortiGate) outside Mon-Fri 10:00-16:00, else the base rule.
+# Synthetic PAN-OS 11.1 config log and FortiOS 6.4 config event. Not captured from a device.
+@window-pa | Dec 10 02:10:00 PA-FW1 1,2026/12/10 02:10:00,000000000001,CONFIG,0,0,2026/12/10 02:10:00,192.168.100.5,,set,admin,Web,Succeeded, vsys  vsys1 address TEST-OOW,,,7300000000000000010,0x0,0,0,0,0,,PA-FW1,0,,0,2026-12-10T02:10:00.000+05:30
+@window-fgt | date=2026-12-10 time=02:12:00 devname="FGT-BR" devid="FGVMEV0000000000" logid="0100044547" type="event" subtype="system" level="information" vd="root" eventtime=1765312265000000000 tz="+0530" logdesc="Object attribute configured" user="admin" ui="ssh(192.168.100.5)" action="Edit" cfgtid=1234567 cfgpath="firewall.address" cfgobj="TEST-OOW" cfgattr="subnet[0.0.0.0 0.0.0.0->10.99.99.0 255.255.255.0]" msg="Edit firewall.address TEST-OOW"
+@window-fgt | date=2026-12-10 time=02:13:00 devname="FGT-BR" devid="FGVMEV0000000000" logid="0100044545" type="event" subtype="system" level="information" vd="root" eventtime=1765312265000000000 tz="+0530" logdesc="Object configured" user="admin" ui="ssh(192.168.100.5)" action="Add" cfgtid=1234568 cfgpath="firewall.address" cfgobj="TEST-OOW2" msg="Add firewall.address TEST-OOW2"

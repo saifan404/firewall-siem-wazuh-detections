@@ -1,0 +1,17 @@
+# Raw lab exports: may hold real config, keys or serials, never commit
+raw/
+*-raw.log
+*-raw.json
+wazuh-install-files.tar
+wazuh-passwords.txt
+# Secrets
+.env
+*.key
+*.pem
+# Python
+.venv/
+__pycache__/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

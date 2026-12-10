@@ -1,0 +1,43 @@
+# PA-FW1 (PAN-OS 11.1): send traffic, threat, system and config logs to WAZUH-01.
+# Paste in configure mode, then commit. Builds on the P1 rulebase
+# (github.com/saifan404/paloalto-enterprise-edge-ha, configs/pa-fw1-set.txt).
+# PAN-OS sends syslog from the management interface (192.168.100.11) unless a
+# service route says otherwise, which matches allowed-ips in configs/ossec-syslog.xml.
+
+# --- Syslog server profile --------------------------------------------------
+# BSD format, UDP 514: the header Wazuh's PAN-OS decoder expects
+# ("Dec 10 02:01:05 PA-FW1 1,2026/12/10 ...").
+set shared log-settings syslog SYSLOG-WAZUH server WAZUH-01 server 192.168.100.50 transport UDP port 514 format BSD facility LOG_USER
+
+# --- Log forwarding profile for security rules -------------------------------
+set shared log-settings profiles LFP-WAZUH description "Traffic and threat logs to Wazuh"
+set shared log-settings profiles LFP-WAZUH match-list traffic-all log-type traffic filter "All Logs" send-syslog SYSLOG-WAZUH
+set shared log-settings profiles LFP-WAZUH match-list threat-all log-type threat filter "All Logs" send-syslog SYSLOG-WAZUH
+
+# --- System and config logs (Device > Log Settings) --------------------------
+# System carries admin auth-fail / auth-success (rules 100100, 100101).
+# Config carries every set / edit / delete / commit (rules 100140, 100141).
+set shared log-settings system match-list system-all filter "All Logs" send-syslog SYSLOG-WAZUH
+set shared log-settings config match-list config-all filter "All Logs" send-syslog SYSLOG-WAZUH
+
+# --- Attach the profile to every P1 security rule ----------------------------
+set rulebase security rules trust-users-to-untrust-block-risky log-setting LFP-WAZUH
+set rulebase security rules trust-users-to-untrust-web log-setting LFP-WAZUH
+set rulebase security rules trust-users-to-untrust-icmp-test log-setting LFP-WAZUH
+set rulebase security rules trust-users-to-trust-servers-ad log-setting LFP-WAZUH
+set rulebase security rules trust-users-to-dmz-ssh-itadmins log-setting LFP-WAZUH
+set rulebase security rules trust-users-to-dmz-web-https log-setting LFP-WAZUH
+set rulebase security rules trust-servers-to-untrust-dns-ntp log-setting LFP-WAZUH
+set rulebase security rules untrust-to-dmz-web-https log-setting LFP-WAZUH
+set rulebase security rules any-to-any-deny-all log-setting LFP-WAZUH
+
+# --- New rule: Wazuh agent on WEB-DMZ-01 to the manager ----------------------
+# DC-01 sits on the same VLAN as WAZUH-01 (no firewall hop); WEB-DMZ-01 does not.
+# Wazuh agent traffic has no App-ID, so the rule is service-based.
+set address WAZUH-01 ip-netmask 10.10.20.50/32
+set service SVC-WAZUH-AGENT protocol tcp port 1514-1515
+set rulebase security rules dmz-to-trust-servers-wazuh-agent from dmz to trust-servers source WEB-DMZ-01 destination WAZUH-01 source-user any application any service SVC-WAZUH-AGENT action allow log-end yes log-setting LFP-WAZUH tag internal description "Wazuh agent enrolment (1515) and events (1514)"
+move rulebase security rules dmz-to-trust-servers-wazuh-agent before any-to-any-deny-all
+
+# Verify: on WAZUH-01 run  sudo tcpdump -ni ens3 udp port 514 and host 192.168.100.11
+# then generate traffic or log in to the firewall; lines starting "1,2026/..." should appear.

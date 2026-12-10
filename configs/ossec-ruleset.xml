@@ -1,0 +1,20 @@
+<!--
+  Changes inside the existing <ruleset> block of /var/ossec/etc/ossec.conf on WAZUH-01.
+  Do not paste a second <ruleset> block: add the marked lines to the one that is there.
+-->
+<ruleset>
+  <decoder_dir>ruleset/decoders</decoder_dir>
+  <!-- ADD: the stock PAN-OS decoders are replaced by the copy in
+       etc/decoders/0505-paloalto_decoders.xml (adds admin login srcip/user) -->
+  <decoder_exclude>ruleset/decoders/0505-paloalto_decoders.xml</decoder_exclude>
+  <rule_dir>ruleset/rules</rule_dir>
+  <rule_exclude>0215-policy_rules.xml</rule_exclude>
+  <list>etc/lists/audit-keys</list>
+  <!-- ... the other stock <list> lines stay as they are ... -->
+  <!-- ADD: CDB lists used by rules 100150 and 100160 -->
+  <list>etc/lists/lab-threat-ips</list>
+  <list>etc/lists/known-destinations</list>
+
+  <decoder_dir>etc/decoders</decoder_dir>
+  <rule_dir>etc/rules</rule_dir>
+</ruleset>

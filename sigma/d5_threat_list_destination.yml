@@ -1,0 +1,21 @@
+title: Traffic to an IP on the lab threat list
+id: 8bc7d668-1905-4a4c-a834-a7e409a42d8a
+status: experimental
+description: |
+    A firewall session (allowed, denied or dropped) to an address on the threat list. The list is a
+    placeholder that the backend expands; in this lab it is rules/lists/lab-threat-ips.
+    Wazuh twin: rule 100150.
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.command-and-control
+    - attack.t1071
+logsource:
+    category: firewall
+detection:
+    selection:
+        dst_ip|expand: '%lab_threat_ips%'
+    condition: selection
+falsepositives:
+    - Shared hosting and CDN addresses on public threat feeds
+level: high

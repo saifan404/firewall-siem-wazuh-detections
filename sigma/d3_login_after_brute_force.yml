@@ -1,0 +1,123 @@
+title: Palo Alto admin login succeeded
+id: a77efa4e-750d-43fd-92a3-3faa38465769
+name: panos_admin_login_success
+status: experimental
+description: PAN-OS system log event auth-success.
+author: Saifan Shaikh
+date: 2026-12-10
+logsource:
+    product: panos
+    service: system
+detection:
+    selection:
+        event_id: auth-success
+    condition: selection
+level: informational
+---
+title: FortiGate admin login succeeded
+id: d2f8eaa1-7596-4585-81ab-15fb0eedd3b1
+name: fortios_admin_login_success
+status: experimental
+description: FortiOS event log 0100032001 (Admin login successful).
+author: Saifan Shaikh
+date: 2026-12-10
+logsource:
+    product: fortios
+    service: event
+detection:
+    selection:
+        logid: '0100032001'
+    condition: selection
+level: informational
+---
+title: SSH login succeeded
+id: 0e30c0a2-6a88-4371-88de-6f295472f9c4
+name: sshd_login_success
+status: experimental
+description: OpenSSH "Accepted password" or "Accepted publickey" message.
+author: Saifan Shaikh
+date: 2026-12-10
+logsource:
+    product: linux
+    service: sshd
+detection:
+    keywords:
+        - 'Accepted password for'
+        - 'Accepted publickey for'
+    condition: keywords
+level: informational
+---
+title: Successful Palo Alto admin login after brute force from the same source
+id: 9cdb351b-be44-483c-9287-d548307c7f79
+status: experimental
+description: |
+    A Palo Alto admin login succeeds from a source address that triggered the brute force correlation in the previous 10 minutes.
+    Wazuh twin: rule 100130 (one rule covers all three sources). Needs d2_brute_force.yml in the same collection.
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.credential-access
+    - attack.t1110
+    - attack.initial-access
+    - attack.t1078
+correlation:
+    type: temporal_ordered
+    rules:
+        - brute_force
+        - panos_admin_login_success
+    group-by:
+        - src_ip
+    timespan: 10m
+falsepositives:
+    - An administrator who mistyped the password five times, then got it right
+level: critical
+---
+title: Successful FortiGate admin login after brute force from the same source
+id: 77ed9300-a97a-4add-84ac-51e2e8653dba
+status: experimental
+description: |
+    A FortiGate admin login succeeds from a source address that triggered the brute force correlation in the previous 10 minutes.
+    Wazuh twin: rule 100130 (one rule covers all three sources). Needs d2_brute_force.yml in the same collection.
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.credential-access
+    - attack.t1110
+    - attack.initial-access
+    - attack.t1078
+correlation:
+    type: temporal_ordered
+    rules:
+        - brute_force
+        - fortios_admin_login_success
+    group-by:
+        - src_ip
+    timespan: 10m
+falsepositives:
+    - An administrator who mistyped the password five times, then got it right
+level: critical
+---
+title: Successful SSH login after brute force from the same source
+id: 764b3bc7-0bb3-4757-bd77-d853323bbd56
+status: experimental
+description: |
+    A SSH login succeeds from a source address that triggered the brute force correlation in the previous 10 minutes.
+    Wazuh twin: rule 100130 (one rule covers all three sources). Needs d2_brute_force.yml in the same collection.
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.credential-access
+    - attack.t1110
+    - attack.initial-access
+    - attack.t1078
+correlation:
+    type: temporal_ordered
+    rules:
+        - brute_force
+        - sshd_login_success
+    group-by:
+        - src_ip
+    timespan: 10m
+falsepositives:
+    - An administrator who mistyped the password five times, then got it right
+level: critical

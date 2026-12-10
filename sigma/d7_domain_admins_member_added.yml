@@ -1,0 +1,23 @@
+title: User added to Domain Admins
+id: 5f32d424-6825-43e7-ba92-c20a12353ddb
+status: experimental
+description: |
+    Event 4728 (member added to a security-enabled global group) where the group SID ends in -512
+    (Domain Admins, so renaming the group does not hide it). Wazuh twin: rule 100170.
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4728
+        TargetSid|endswith: '-512'
+    condition: selection
+falsepositives:
+    - Planned administrator onboarding; match it to a ticket
+level: high

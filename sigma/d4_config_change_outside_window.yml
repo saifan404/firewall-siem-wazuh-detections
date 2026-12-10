@@ -1,0 +1,48 @@
+title: Palo Alto configuration change
+id: f05136d7-f96e-4072-aa1a-abf08f6d47ca
+status: experimental
+description: |
+    Any PAN-OS config log entry (set, edit, delete, commit ...). Sigma has no time-of-day condition,
+    so the change window (Monday to Friday 10:00-16:00) is applied in the backend query or as a
+    filter on the event time. Wazuh twins: rules 100140 (weekday out of hours) and 100141 (weekend).
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.defense-evasion
+    - attack.t1562
+logsource:
+    product: panos
+    service: config
+detection:
+    selection:
+        type: CONFIG
+    condition: selection
+falsepositives:
+    - Approved emergency changes; match them to a change ticket
+level: medium
+---
+title: FortiGate configuration change
+id: f72e22a0-774b-4b2e-a9cd-6a8f591695de
+status: experimental
+description: |
+    FortiOS config event logs 0100044544-0100044547 (path, object, attribute and object attribute
+    configured). Apply the change window in the backend as above. Wazuh twins: rules 100142 and 100143.
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.defense-evasion
+    - attack.t1562
+logsource:
+    product: fortios
+    service: event
+detection:
+    selection:
+        logid:
+            - '0100044544'
+            - '0100044545'
+            - '0100044546'
+            - '0100044547'
+    condition: selection
+falsepositives:
+    - Approved emergency changes; match them to a change ticket
+level: medium

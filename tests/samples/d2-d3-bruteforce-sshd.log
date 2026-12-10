@@ -1,0 +1,8 @@
+# D2 + D3 on Linux sshd: 5 failed passwords from 10.10.10.50, then a success.
+# Synthetic OpenSSH log lines. Not captured from a host.
+5760 | Dec 10 02:30:10 WEB-DMZ-01 sshd[2001]: Failed password for labadmin from 10.10.10.50 port 50000 ssh2
+5760 | Dec 10 02:30:13 WEB-DMZ-01 sshd[2101]: Failed password for labadmin from 10.10.10.50 port 51000 ssh2
+5760 | Dec 10 02:30:16 WEB-DMZ-01 sshd[2201]: Failed password for labadmin from 10.10.10.50 port 52000 ssh2
+5760 | Dec 10 02:30:19 WEB-DMZ-01 sshd[2301]: Failed password for labadmin from 10.10.10.50 port 53000 ssh2
+100122 | Dec 10 02:30:22 WEB-DMZ-01 sshd[2401]: Failed password for labadmin from 10.10.10.50 port 54000 ssh2
+100130 | Dec 10 02:31:00 WEB-DMZ-01 sshd[2601]: Accepted password for labadmin from 10.10.10.50 port 56000 ssh2

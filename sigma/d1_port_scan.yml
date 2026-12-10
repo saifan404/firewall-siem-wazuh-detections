@@ -1,0 +1,43 @@
+title: Firewall deny
+id: 29d5bca7-f984-44c1-ba7d-eb64cdf88c6c
+name: firewall_deny
+status: experimental
+description: Session denied or dropped by the firewall policy. Base rule for the port scan correlation.
+author: Saifan Shaikh
+date: 2026-12-10
+logsource:
+    category: firewall
+detection:
+    selection:
+        action:
+            - deny
+            - drop
+    condition: selection
+falsepositives:
+    - Every denied session; this rule only feeds the correlation below
+level: informational
+---
+title: Port scan - one source denied on 20 or more ports in 60 seconds
+id: b0f322c2-e787-421e-bdbb-878d0a1ef39d
+status: experimental
+description: |
+    One source address is denied on 20 or more different destination ports within 60 seconds.
+    Wazuh twin: rule 100110 (rules/local_rules.xml).
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.discovery
+    - attack.t1046
+correlation:
+    type: value_count
+    rules:
+        - firewall_deny
+    group-by:
+        - src_ip
+    timespan: 60s
+    condition:
+        gte: 20
+        field: dst_port
+falsepositives:
+    - Vulnerability scanners and monitoring probes; exclude their source addresses
+level: high

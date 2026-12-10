@@ -1,0 +1,24 @@
+title: Large outbound session to an unusual destination
+id: 9f7ba7a7-4d6e-4cdc-8989-eeb54b8044cc
+status: experimental
+description: |
+    A session sends 50 MB or more to the untrust zone and the destination is not on the
+    known-destinations list (placeholder, rules/lists/known-destinations in this lab).
+    Wazuh twin: rule 100160.
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.exfiltration
+    - attack.t1048
+logsource:
+    category: firewall
+detection:
+    selection:
+        dst_zone: untrust
+        bytes_sent|gte: 50000000
+    filter_known:
+        dst_ip|expand: '%known_destinations%'
+    condition: selection and not filter_known
+falsepositives:
+    - Backups, OS updates and cloud sync; add their destinations to the known list
+level: high

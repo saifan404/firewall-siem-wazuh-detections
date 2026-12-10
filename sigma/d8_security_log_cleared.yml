@@ -1,0 +1,20 @@
+title: Windows Security audit log cleared
+id: 2795c24c-e114-4a31-95dd-87525b073244
+status: experimental
+description: Event 1102 from Microsoft-Windows-Eventlog in the Security channel (Wazuh twin is rule 100180).
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.defense-evasion
+    - attack.t1070.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 1102
+        Provider_Name: Microsoft-Windows-Eventlog
+    condition: selection
+falsepositives:
+    - A clear announced in advance during a rebuild
+level: high

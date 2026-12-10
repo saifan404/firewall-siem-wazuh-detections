@@ -1,0 +1,74 @@
+title: Palo Alto admin login failed
+id: b9b4e4f8-7bac-4fb6-a2b7-8fd14490a89c
+name: panos_admin_login_failed
+status: experimental
+description: PAN-OS system log event auth-fail (web UI, SSH or API administrator login).
+author: Saifan Shaikh
+date: 2026-12-10
+logsource:
+    product: panos
+    service: system
+detection:
+    selection:
+        event_id: auth-fail
+    condition: selection
+level: low
+---
+title: FortiGate admin login failed
+id: 2d6b8338-8213-4618-9aca-8fb61ea13387
+name: fortios_admin_login_failed
+status: experimental
+description: FortiOS event log 0100032002 (Admin login failed).
+author: Saifan Shaikh
+date: 2026-12-10
+logsource:
+    product: fortios
+    service: event
+detection:
+    selection:
+        logid: '0100032002'
+    condition: selection
+level: low
+---
+title: SSH password failure
+id: a39171ec-6008-4fe1-b24d-4c4919c697fb
+name: sshd_password_failed
+status: experimental
+description: OpenSSH "Failed password" message.
+author: Saifan Shaikh
+date: 2026-12-10
+logsource:
+    product: linux
+    service: sshd
+detection:
+    keywords:
+        - 'Failed password for'
+    condition: keywords
+level: low
+---
+title: Brute force - 5 or more failed logins from one source in 2 minutes
+id: 0c36c384-9688-4733-bc2d-98a08e609741
+name: brute_force
+status: experimental
+description: |
+    Five or more failed firewall admin or SSH logins from one source address within two minutes.
+    Wazuh twins: rules 100120 (Palo Alto), 100121 (FortiGate), 100122 (sshd).
+author: Saifan Shaikh
+date: 2026-12-10
+tags:
+    - attack.credential-access
+    - attack.t1110
+correlation:
+    type: event_count
+    rules:
+        - panos_admin_login_failed
+        - fortios_admin_login_failed
+        - sshd_password_failed
+    group-by:
+        - src_ip
+    timespan: 2m
+    condition:
+        gte: 5
+falsepositives:
+    - A saved wrong password in a script, monitoring tool or browser
+level: high
